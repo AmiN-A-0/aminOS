@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AminOS v3.0 — Developer Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+:root {
+  --bg: #0D1117;
+  --surface-1: rgba(22, 27, 34, 0.8);
+  --surface-2: #010409;
+  --border: rgba(255, 255, 255, 0.1);
+  --text-primary: #E6EDF3;
+  --text-secondary: #8B949E;
+  --accent-primary: #58A6FF;
+  --accent-secondary: #A371F7;
+  --accent-glow: rgba(88, 166, 255, 0.2);
+  --accent-dim: rgba(88, 166, 255, 0.1);
+  --status-green: #3FB950;
+  --status-yellow: #D29922;
+  --status-red: #F85149;
+  --bar-h: 48px;
+  --title-h: 38px;
+  --radius: 10px;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui: 'Syne', sans-serif;
+}
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+html,body {
+  width:100vw; height:100vh; overflow:hidden;
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text-primary);
+  cursor: default;
+}
+#wallpaper {
+  position:fixed; inset:0; z-index:0;
+  background: radial-gradient(ellipse 80% 70% at 15% 50%, rgba(88, 166, 255, .08) 0%, transparent 60%),
+              radial-gradient(ellipse 50% 40% at 85% 30%, rgba(63, 185, 80, .06) 0%, transparent 60%),
+              radial-gradient(ellipse 70% 50% at 55% 95%, rgba(163, 113, 247, .07) 0%, transparent 60%);
+  animation: auroraShift 20s ease infinite alternate;
+}
+@keyframes auroraShift {
+  0%   { filter: hue-rotate(0deg) brightness(1.0); }
+  100% { filter: hue-rotate(20deg) brightness(1.15); }
+}
+#particles-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+
+#desktop {
+  position:fixed; inset:0 0 var(--bar-h) 0; z-index:10;
+  padding:20px;
+  display:flex; flex-direction:column; flex-wrap:wrap;
+  align-content:flex-start; gap:15px;
+}
+.desktop-icon {
+  width:85px; display:flex; flex-direction:column;
+  align-items:center; gap:8px; padding:10px 5px;
+  border-radius:8px; cursor:pointer;
+  border:1px solid transparent;
+  transition:background .2s, border-color .2s, transform .1s;
+  user-select:none;
+}
+.desktop-icon:hover { background:var(--accent-dim); border-color:rgba(88, 166, 255, .3); }
+.desktop-icon:active { transform:scale(.95); }
+.desktop-icon .di-image {
+  width:50px; height:50px;
+  display:flex; align-items:center; justify-content:center;
+  filter: drop-shadow(0 5px 10px rgba(0,0,0,.5));
+}
+.desktop-icon .di-image svg { width: 100%; height: 100%; }
+.desktop-icon .di-label {
+  font-size:12px; font-weight:600; color:#fff;
+  text-align:center; line-height:1.3;
+  text-shadow:0 1px 5px rgba(0,0,0,.8);
+}
+
+#taskbar {
+  position:fixed; bottom:0; left:0; right:0; height:var(--bar-h); z-index:1000;
+  background:rgba(1, 4, 9, 0.7); backdrop-filter:blur(24px);
+  border-top:1px solid var(--border);
+  display:flex; align-items:center; padding:0 12px; gap:8px;
+}
+#start-button {
+  width:40px; height:40px; border-radius:8px; background:var(--accent-primary);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; flex-shrink:0;
+  transition:transform .2s, box-shadow .2s;
+  box-shadow:0 0 0 0 var(--accent-glow);
+}
+#start-button:hover { transform:scale(1.1); box-shadow:0 0 15px var(--accent-glow); }
+#start-button svg { width: 20px; height: 20px; color: #fff; }
+#taskbar-apps { display:flex; gap:5px; flex:1; overflow:hidden; min-width:0; }
+.taskbar-btn {
+  display:flex; align-items:center; gap:8px; padding:6px 12px;
+  border-radius:6px; cursor:pointer; font-size:13px; font-weight:600;
+  color:var(--text-secondary); border:1px solid transparent;
+  transition:all .2s; white-space:nowrap; max-width:150px; min-width:0;
+}
+.taskbar-btn:hover { background:rgba(255,255,255,.08); color:var(--text-primary); }
+.taskbar-btn.active { background:var(--accent-dim); border-color:rgba(88, 166, 255, .4); color:var(--accent-primary); }
+.taskbar-btn .tb-icon { width: 16px; height: 16px; flex-shrink:0; }
+.taskbar-btn .tb-label { overflow:hidden; text-overflow:ellipsis; }
+
+#taskbar-clock {
+  margin-left:auto; text-align:right; flex-shrink:0;
+  font-family:var(--font-mono); font-size:12.5px; line-height:1.4; padding-right: 5px;
+}
+.clock-time { color:var(--text-primary); font-weight:700; font-size:14px; }
+.clock-date { color:var(--text-secondary); font-size:11px; }
+
+#windows-container { position:fixed; inset:0; z-index:100; pointer-events:none; }
+.window {
+  pointer-events:all; position:absolute;
+  background:var(--surface-1); backdrop-filter:blur(32px) saturate(1.2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:0 25px 50px -12px rgba(0,0,0,.6), 0 0 0 1px rgba(230, 237, 243, .1);
+  display:flex; flex-direction:column; overflow:hidden;
+  min-width:340px; min-height:240px;
+  transform-origin: center center;
+  transition:box-shadow .25s, border-color .25s, transform .25s cubic-bezier(0.4, 0, 0.2, 1), opacity .25s;
+  will-change:transform, opacity;
+}
+.window.focused {
+  border-color:rgba(88, 166, 255, .5);
+  box-shadow:0 28px 60px -15px rgba(0,0,0,.7), 0 0 0 1px var(--accent-primary);
+}
+.window.minimized { display:none !important; }
+.window.maximized {
+  top:0 !important; left:0 !important;
+  width:100vw !important; height:calc(100vh - var(--bar-h)) !important;
+  border-radius:0 !important;
+}
+
+.titlebar {
+  height:var(--title-h); display:flex; align-items:center;
+  padding:0 8px 0 12px; gap:8px; cursor:grab; flex-shrink:0;
+  border-bottom:1px solid var(--border);
+}
+.titlebar:active { cursor:grabbing; }
+.traffic-lights { display:flex; gap:8px; flex-shrink:0; margin-left:auto; order: 3; }
+.traffic-light { width:12px; height:12px; border-radius:50%; cursor:pointer; transition:filter .2s; }
+.traffic-light:hover { filter:brightness(1.5); }
+.tl-red { background:var(--status-red); }
+.tl-yellow { background:var(--status-yellow); }
+.tl-green { background:var(--status-green); }
+.titlebar-icon { flex-shrink:0; display:flex; align-items:center; }
+.titlebar-icon svg { width:16px; height:16px; color: var(--text-secondary); }
+.titlebar-title {
+  flex:1; text-align:left; font-size:13px; font-weight:600;
+  color:var(--text-secondary); pointer-events:none; padding-left: 8px; font-family: var(--font-mono);
+}
+.window-body { flex:1; overflow:auto; background: var(--surface-2); }
+.window-body::-webkit-scrollbar { width:6px; }
+.window-body::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:3px; }
+.window-body::-webkit-scrollbar-track { background:transparent; }
+
+/* APP: ABOUT */
+.about-app { display: flex; flex-direction: column; height: 100%; }
+.about-header { padding: 30px; text-align: center; border-bottom: 1px solid var(--border); }
+.about-avatar {
+  width: 90px; height: 90px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;
+  font-size: 40px; font-weight: 700; color: #fff;
+  box-shadow: 0 0 25px var(--accent-glow);
+}
+.about-name { font-size: 24px; font-weight: 800; }
+.about-role { color: var(--accent-primary); font-family: var(--font-mono); font-size: 14px; }
+.about-body { padding: 25px; }
+.about-bio { font-size: 14px; line-height: 1.8; color: var(--text-secondary); margin-bottom: 25px; }
+.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 25px; }
+.about-item { background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.about-item-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.about-item-value { font-size: 13px; font-weight: 600; font-family: var(--font-mono); }
+.about-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.about-link {
+  flex: 1; padding: 10px; border-radius: 6px; background: var(--accent-dim);
+  border: 1px solid rgba(88, 166, 255, 0.3); color: var(--accent-primary);
+  font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .2s, transform .1s;
+}
+.about-link:hover { background: var(--accent-glow); color: #fff; transform: translateY(-2px); }
+.about-link svg { width: 16px; height: 16px; }
+
+/* APP: PROJECTS */
+.projects-grid { padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.project-card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  transition: transform .25s, box-shadow .25s;
+  position: relative; overflow: hidden;
+}
+.project-card:hover { transform: translateY(-6px); box-shadow: 0 15px 30px -5px rgba(0,0,0,0.3); }
+.project-card::before {
+  content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  border-radius: var(--radius); z-index: 1;
+  background: radial-gradient(300px circle at var(--x, -100px) var(--y, -100px), var(--accent-glow), transparent 40%);
+  opacity: 0; transition: opacity .3s;
+}
+.project-card:hover::before { opacity: 1; }
+.project-card-content { position: relative; z-index: 2; }
+.project-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.project-name { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.project-status { font-size: 11px; font-family: var(--font-mono); padding: 4px 10px; border-radius: 99px; font-weight: 700; flex-shrink: 0; border: 1px solid; }
+.status-live { background: rgba(63, 185, 80, 0.1); color: var(--status-green); border-color: rgba(63, 185, 80, 0.3); }
+.status-wip { background: rgba(210, 153, 34, 0.1); color: var(--status-yellow); border-color: rgba(210, 153, 34, 0.3); }
+.project-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 15px; }
+.project-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.project-tag { font-size: 11px; font-family: var(--font-mono); padding: 4px 8px; border-radius: 4px; background: var(--accent-dim); color: var(--accent-primary); }
+
+/* APP: SKILLS */
+.skills-app { padding: 25px; }
+.skills-section { margin-bottom: 30px; }
+.skills-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-secondary); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; font-weight: 600; }
+.skills-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.skill-badge { background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 8px; padding: 15px; text-align: center; transition: all .2s; }
+.skill-badge:hover { transform: translateY(-4px); background: var(--surface-1); }
+.skill-icon { color: var(--accent-primary); margin-bottom: 8px; }
+.skill-icon svg { width: 28px; height: 28px; }
+.skill-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.skill-level { font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono); }
+
+/* APP: TERMINAL */
+.terminal-app {
+  background:#010409; height:100%;
+  padding:15px; display:flex; flex-direction:column;
+  font-family:var(--font-mono); font-size:14px; line-height:1.8;
+}
+#terminal-output { flex:1; overflow-y:auto; margin-bottom:8px; white-space: pre-wrap; }
+#terminal-output::-webkit-scrollbar { width:5px; }
+#terminal-output::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); }
+.terminal-line { margin-bottom: 2px; }
+.input-line { display:flex; align-items:center; }
+.prompt { color:var(--status-green); flex-shrink: 0; }
+.prompt-symbol { color: var(--text-primary); }
+#terminal-input-container { position: relative; flex-grow: 1; }
+#terminal-input, #terminal-suggestion {
+  background: transparent; border: none; outline: none;
+  font-family: inherit; font-size: inherit; line-height: inherit;
+  width: 100%; padding: 0; margin: 0;
+}
+#terminal-input { color: var(--text-primary); position: relative; z-index: 2; }
+#terminal-suggestion { color: #555; position: absolute; top: 0; left: 0; z-index: 1; }
+#cursor {
+    display: inline-block;
+    background-color: var(--accent-primary);
+    width: 8px;
+    height: 1.2em;
+    animation: blink 1s step-end infinite;
+    vertical-align: bottom;
+    margin-left: -8px; /* overlap with text */
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+#boot-screen {
+  position:fixed; inset:0; z-index:99999;
+  background:#010409;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:25px;
+  transition: opacity .5s ease-out;
+}
+.boot-logo { font-family:var(--font-mono); font-size:48px; font-weight:700; color:var(--accent-primary); letter-spacing:-3px; }
+.boot-progress-bar {
+  width:280px; height:5px; background:rgba(255,255,255,.1);
+  border-radius:2px; overflow:hidden;
+}
+.boot-progress-fill {
+  height:100%; background:var(--accent-primary); border-radius:2px; width:0;
+  transition:width 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.boot-message { font-family:var(--font-mono); font-size:12px; color:var(--text-secondary); }
+
+#mobile-blocker {
+  display:none; position:fixed; inset:0; z-index:999999;
+  background:var(--bg); flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:16px; padding:30px; text-align:center;
+}
+@media(max-width:800px) { #mobile-blocker { display:flex; } }
+.mobile-icon { font-size:60px; }
+.mobile-title { font-size:22px; font-weight:800; }
+.mobile-text { color:var(--text-secondary); font-size:14px; line-height:1.7; max-width:320px; font-family:var(--font-mono); }
+    </style>
+</head>
+<body>
+    <div id="svg-defs" style="display:none;">
+        <svg>
+            <symbol id="icon-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></symbol>
+            <symbol id="icon-projects" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></symbol>
+            <symbol id="icon-skills" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></symbol>
+            <symbol id="icon-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></symbol>
+            <symbol id="icon-contact" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></symbol>
+            <symbol id="icon-os" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></symbol>
+            <symbol id="icon-github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></symbol>
+            <symbol id="icon-linkedin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></symbol>
+            <symbol id="icon-resume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></symbol>
+        </svg>
+    </div>
+
+    <div id="mobile-blocker">
+        <div class="mobile-icon">🖥️</div>
+        <div class="mobile-title">Desktop Experience Required</div>
+        <p class="mobile-text">AminOS is designed for larger screens. Please open this portfolio on a desktop or laptop computer.</p>
+    </div>
+
+    <div id="boot-screen">
+        <div class="boot-logo">AMIN/OS</div>
+        <div class="boot-progress-bar"><div class="boot-progress-fill" id="boot-progress"></div></div>
+        <div class="boot-message" id="boot-message">Initializing kernel...</div>
+    </div>
+
+    <div id="wallpaper"></div>
+    <canvas id="particles-canvas"></canvas>
+
+    <div id="desktop"></div>
+    <div id="windows-container"></div>
+    
+    <div id="taskbar">
+        <div id="start-button" title="AminOS v3.0"></div>
+        <div id="taskbar-apps"></div>
+        <div id="taskbar-clock">
+            <div class="clock-time" id="clock-time">--:--</div>
+            <div class="clock-date" id="clock-date">--- -- ---</div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+// --- PARTICLE BACKGROUND ---
+const canvas = document.getElementById('particles-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let mouse = { x: null, y: null };
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+window.addEventListener('mousemove', e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+});
+window.addEventListener('mouseout', () => {
+    mouse.x = null;
+    mouse.y = null;
+});
+
+class Particle {
+    constructor(x, y, vx, vy, radius, color) {
+        this.x = x; this.y = y; this.vx = vx; this.vy = vy; this.radius = radius; this.color = color;
+    }
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+    }
+    update() {
+        if (this.x < 0 || this.x > canvas.width) this.vx = -this.vx;
+        if (this.y < 0 || this.y > canvas.height) this.vy = -this.vy;
+        this.x += this.vx; this.y += this.vy;
+    }
+}
+
+function initParticles() {
+    particles = [];
+    let numParticles = (canvas.width * canvas.height) / 12000;
+    for (let i = 0; i < numParticles; i++) {
+        particles.push(new Particle(
+            Math.random() * canvas.width,
+            Math.random() * canvas.height,
+            (Math.random() - 0.5) * 0.4,
+            (Math.random() - 0.5) * 0.4,
+            Math.random() * 1.5 + 0.5,
+            'rgba(139, 148, 158, 0.6)'
+        ));
+    }
+}
+initParticles();
+window.addEventListener('resize', initParticles);
+
+function connectParticles() {
+    for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+            const dist = Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y);
+            if (dist < 130) {
+                ctx.beginPath();
+                ctx.moveTo(particles[i].x, particles[i].y);
+                ctx.lineTo(particles[j].x, particles[j].y);
+                ctx.strokeStyle = `rgba(139, 148, 158, ${0.8 - dist / 130})`;
+                ctx.stroke();
+            }
+        }
+        if (mouse.x) {
+            const dist = Math.hypot(particles[i].x - mouse.x, particles[i].y - mouse.y);
+            if (dist < 250) {
+                ctx.beginPath();
+                ctx.moveTo(particles[i].x, particles[i].y);
+                ctx.lineTo(mouse.x, mouse.y);
+                ctx.strokeStyle = `rgba(88, 166, 255, ${0.6 - dist / 250})`;
+                ctx.stroke();
+            }
+        }
+    }
+}
+
+function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    connectParticles();
+    requestAnimationFrame(animateParticles);
+}
+
+// --- AMINOS CORE ---
+const APPS = {
+    about: { title: 'About Me', icon: 'user', w: 540, h: 580, build: buildAboutApp },
+    projects: { title: 'Projects', icon: 'projects', w: 740, h: 620, build: buildProjectsApp },
+    skills: { title: 'Skills', icon: 'skills', w: 600, h: 550, build: buildSkillsApp },
+    terminal: { title: 'Terminal', icon: 'terminal', w: 720, h: 480, build: buildTerminalApp },
+    contact: { title: 'Contact', icon: 'contact', w: 480, h: 560, build: buildContactApp }
+};
+const openWindows = {};
+let zIndexCounter = 100;
+let cascadeOffset = 0;
+
+function createWindow(appId) {
+    if (openWindows[appId]) {
+        focusWindow(appId);
+        return;
+    }
+    const app = APPS[appId];
+    if (!app) return;
+
+    const win = document.createElement('div');
+    win.className = 'window';
+    win.id = `win-${appId}`;
+    win.dataset.appId = appId;
+    
+    const offset = (cascadeOffset++ % 7) * 30;
+    win.style.cssText = `width:${app.w}px; height:${app.h}px; left:${120+offset}px; top:${80+offset}px; transform: scale(0.9); opacity: 0;`;
+
+    win.innerHTML = `
+      <div class="titlebar">
+        <div class="traffic-lights">
+          <div class="traffic-light tl-red" data-action="close"></div>
+          <div class="traffic-light tl-yellow" data-action="minimize"></div>
+          <div class="traffic-light tl-green" data-action="maximize"></div>
+        </div>
+        <div class="titlebar-icon"><svg><use href="#icon-${app.icon}"/></svg></div>
+        <span class="titlebar-title">${app.title}</span>
+      </div>
+      <div class="window-body" id="body-${appId}"></div>`;
+
+    document.getElementById('windows-container').appendChild(win);
+    openWindows[appId] = win;
+
+    try {
+        app.build(win.querySelector(`#body-${appId}`));
+    } catch(e) {
+        console.error(`Failed to build app "${appId}":`, e);
+        win.querySelector(`#body-${appId}`).innerHTML = `<div style="padding:20px; color:var(--status-red);">Error building app. See console for details.</div>`;
+    }
+    
+    setupWindowInteractions(win, appId);
+    focusWindow(appId);
+    updateTaskbar();
+    
+    requestAnimationFrame(() => {
+        win.style.transform = 'scale(1)';
+        win.style.opacity = '1';
+    });
+}
+
+function setupWindowInteractions(win, appId) {
+    const titlebar = win.querySelector('.titlebar');
+    titlebar.addEventListener('mousedown', e => {
+        if (e.target.closest('.traffic-lights')) return;
+        if (win.classList.contains('maximized')) return;
+        
+        let offsetX = e.clientX - win.offsetLeft;
+        let offsetY = e.clientY - win.offsetTop;
+        win.style.transition = 'none';
+
+        function onMouseMove(e) {
+            const barH = document.getElementById('taskbar').offsetHeight;
+            let x = e.clientX - offsetX;
+            let y = e.clientY - offsetY;
+            x = Math.max(-win.offsetWidth + 120, Math.min(innerWidth - 120, x));
+            y = Math.max(0, Math.min(innerHeight - barH - 40, y));
+            win.style.left = `${x}px`;
+            win.style.top = `${y}px`;
+        }
+        function onMouseUp() {
+            win.style.transition = '';
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+        }
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+    });
+
+    win.querySelector('[data-action="close"]').onclick = () => closeWindow(appId);
+    win.querySelector('[data-action="minimize"]').onclick = () => minimizeWindow(appId);
+    win.querySelector('[data-action="maximize"]').onclick = () => win.classList.toggle('maximized');
+    win.addEventListener('mousedown', () => focusWindow(appId), true);
+}
+
+function closeWindow(appId) {
+    const win = openWindows[appId];
+    if (!win) return;
+    win.style.transform = 'scale(0.9)';
+    win.style.opacity = '0';
+    setTimeout(() => {
+        win.remove();
+        delete openWindows[appId];
+        updateTaskbar();
+    }, 250);
+}
+function minimizeWindow(appId) {
+    openWindows[appId]?.classList.add('minimized');
+    if(openWindows[appId]?.classList.contains('focused')) {
+        const otherWindows = Object.keys(openWindows).filter(id => id !== appId && !openWindows[id].classList.contains('minimized'));
+        if (otherWindows.length > 0) focusWindow(otherWindows[otherWindows.length - 1]);
+        else updateTaskbar();
+    } else {
+        updateTaskbar();
+    }
+}
+function focusWindow(appId) {
+    const win = openWindows[appId];
+    if (!win || win.classList.contains('focused')) return;
+    if (win.classList.contains('minimized')) {
+        win.classList.remove('minimized');
+    }
+    Object.values(openWindows).forEach(w => w.classList.remove('focused'));
+    win.style.zIndex = ++zIndexCounter;
+    win.classList.add('focused');
+    updateTaskbar();
+}
+
+function updateTaskbar() {
+    const appsContainer = document.getElementById('taskbar-apps');
+    appsContainer.innerHTML = '';
+    Object.keys(openWindows).forEach(appId => {
+        const app = APPS[appId];
+        const win = openWindows[appId];
+        const btn = document.createElement('div');
+        const isFocused = win.classList.contains('focused');
+        const isMinimized = win.classList.contains('minimized');
+        
+        btn.className = 'taskbar-btn' + (isFocused && !isMinimized ? ' active' : '');
+        btn.innerHTML = `<svg class="tb-icon"><use href="#icon-${app.icon}"/></svg><span class="tb-label">${app.title}</span>`;
+        
+        btn.onclick = () => {
+            if (isFocused && !isMinimized) {
+                minimizeWindow(appId);
+            } else {
+                focusWindow(appId);
+            }
+        };
+        appsContainer.appendChild(btn);
+    });
+}
+
+function clockTick() {
+    const now = new Date();
+    document.getElementById('clock-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    document.getElementById('clock-date').textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function bootSequence() {
+    const bootScreen = document.getElementById('boot-screen');
+    const progressBar = document.getElementById('boot-progress');
+    const bootMessage = document.getElementById('boot-message');
+    const bootSteps = [
+        { msg: 'Loading UI Modules...', duration: 600, progress: 25 },
+        { msg: 'Mounting Virtual Filesystem...', duration: 700, progress: 50 },
+        { msg: 'Starting Window Manager...', duration: 800, progress: 80 },
+        { msg: 'Welcome to AminOS v3.0', duration: 500, progress: 100 }
+    ];
+    let currentStep = 0;
+    
+    function nextStep() {
+        if (currentStep >= bootSteps.length) {
+            bootScreen.style.opacity = '0';
+            animateParticles();
+            setTimeout(() => bootScreen.remove(), 500);
+            return;
+        }
+        const step = bootSteps[currentStep];
+        bootMessage.textContent = step.msg;
+        progressBar.style.width = `${step.progress}%`;
+        currentStep++;
+        setTimeout(nextStep, step.duration);
+    }
+    setTimeout(() => {
+        progressBar.style.width = '10%';
+        bootMessage.textContent = 'Initializing Kernel...';
+        setTimeout(nextStep, 500);
+    }, 100);
+}
+
+function initDesktop() {
+    const desktop = document.getElementById('desktop');
+    desktop.innerHTML = Object.keys(APPS).map(appId => {
+        const app = APPS[appId];
+        return `
+          <div class="desktop-icon" data-app-id="${appId}">
+            <div class="di-image"><svg><use href="#icon-${app.icon}"/></svg></div>
+            <span class="di-label">${app.title}</span>
+          </div>`;
+    }).join('');
+    
+    document.querySelectorAll('.desktop-icon').forEach(icon => {
+        icon.ondblclick = () => createWindow(icon.dataset.appId);
+    });
+    
+    document.getElementById('start-button').innerHTML = `<svg><use href="#icon-os"/></svg>`;
+    clockTick();
+    setInterval(clockTick, 15000);
+    bootSequence();
+}
+
+// --- APP BUILDERS ---
+function buildAboutApp(container) {
+    container.innerHTML = `
+    <div class="about-app">
+      <div class="about-header">
+        <div class="about-avatar">MA</div>
+        <div class="about-name">Mohamed Amine</div>
+        <div class="about-role">// Full Stack Developer</div>
+      </div>
+      <div class="about-body">
+        <p class="about-bio">Passionate developer building performant & scalable web apps — from clean REST APIs to polished UIs, with a sharp focus on code quality and creative problem-solving.</p>
+        <div class="about-grid">
+          <div class="about-item"><div class="about-item-label">Location</div><div class="about-item-value">Morocco 🇲🇦</div></div>
+          <div class="about-item"><div class="about-item-label">Status</div><div class="about-item-value" style="color:var(--status-green)">Open to Work</div></div>
+          <div class="about-item"><div class="about-item-label">Education</div><div class="about-item-value">BTS Full Stack</div></div>
+          <div class="about-item"><div class="about-item-label">Goal</div><div class="about-item-value">Remote / Intl.</div></div>
+        </div>
+        <div class="about-links">
+          <a href="#" target="_blank" class="about-link"><svg><use href="#icon-github"/></svg>GitHub</a>
+          <a href="#" target="_blank" class="about-link"><svg><use href="#icon-linkedin"/></svg>LinkedIn</a>
+          <a href="#" target="_blank" class="about-link"><svg><use href="#icon-resume"/></svg>Resume</a>
+        </div>
+      </div>
+    </div>`;
+}
+function buildProjectsApp(container) {
+    const projects = [
+        { name:'E-Commerce Platform', status:'live', desc:'Full-stack shopping app with Stripe, JWT auth, admin dashboard, and real-time inventory.', tags:['React','Node.js','MongoDB'] },
+        { name:'Analytics Dashboard', status:'live', desc:'B2B SaaS dashboard with live charts, multi-tenant auth, and third-party API integrations.', tags:['Next.js','Chart.js','PostgreSQL'] },
+        { name:'RESTful Task API', status:'wip', desc:'Scalable backend with CRUD, JWT refresh tokens, rate limiting and Redis caching for performance.', tags:['Express','JWT','Redis'] },
+        { name:'AminOS Portfolio', status:'live', desc:'This portfolio OS, built from scratch with pure Vanilla JS for a unique and memorable user experience.', tags:['Vanilla JS','UI/UX','CSS'] }
+    ];
+    container.innerHTML = `<div class="projects-grid">` + projects.map(p => `
+      <div class="project-card">
+        <div class="project-card-content">
+          <div class="project-header">
+            <span class="project-name">${p.name}</span>
+            <span class="project-status status-${p.status}">${p.status}</span>
+          </div>
+          <p class="project-desc">${p.desc}</p>
+          <div class="project-tags">${p.tags.map(t=>`<span class="project-tag">${t}</span>`).join('')}</div>
+        </div>
+      </div>`).join('') + `</div>`;
+
+    container.querySelectorAll('.project-card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--x', e.clientX - rect.left + 'px');
+            card.style.setProperty('--y', e.clientY - rect.top + 'px');
+        });
+    });
+}
+function buildSkillsApp(container) {
+    const skills = {
+        "Languages": ["JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3/SCSS", "Python"],
+        "Frontend": ["React", "Next.js", "Redux", "Tailwind CSS", "Framer Motion"],
+        "Backend": ["Node.js", "Express.js", "REST APIs", "GraphQL"],
+        "Databases": ["MongoDB", "PostgreSQL", "MySQL", "Redis"],
+        "Tools & DevOps": ["Git", "Docker", "Webpack", "Figma", "Vercel"]
+    };
+    let html = '<div class="skills-app">';
+    for (const category in skills) {
+        html += `
+          <div class="skills-section">
+            <h3>${category}</h3>
+            <div class="skills-grid">
+              ${skills[category].map(skill => `<div class="skill-badge"><div class="skill-name">${skill}</div></div>`).join('')}
+            </div>
+          </div>`;
+    }
+    html += '</div>';
+    container.innerHTML = html;
+}
+function buildContactApp(container) {
+    // Left empty as per user's last version, can be filled in similarly to other apps if needed.
+    container.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-secondary); font-family: var(--font-mono);">Contact App Under Construction...</div>`;
+}
+function buildTerminalApp(container) {
+    container.innerHTML = `
+      <div class="terminal-app">
+        <div id="terminal-output"></div>
+        <div class="input-line">
+          <span class="prompt">amine@aminOS <span class="prompt-symbol">~ $ </span></span>
+          <div id="terminal-input-container">
+            <div id="terminal-suggestion"></div>
+            <div id="terminal-input" contenteditable="true" spellcheck="false"></div>
+          </div>
+          <div id="cursor"></div>
+        </div>
+      </div>`;
+    
+    const output = container.querySelector("#terminal-output");
+    const input = container.querySelector("#terminal-input");
+    const suggestionEl = container.querySelector("#terminal-suggestion");
+    const cursor = container.querySelector("#cursor");
+    const history = [];
+    let historyIndex = -1;
+    const commands = ['welcome', 'help', 'whoami', 'projects', 'skills', 'contact', 'date', 'clear', 'sudo'];
+
+    const print = (html) => {
+        output.innerHTML += `<div class="terminal-line">${html}</div>`;
+        output.scrollTop = output.scrollHeight;
+    };
+    
+    const COMMANDS_MAP = {
+        'welcome': () => print(`
+<pre style="color:var(--accent-primary);">
+    _    __  __ ____  ____   ____
+   / \\  |  \\/  /  _ \\/ ___| / ___|
+  / _ \\ | |\\/| | | | \\___ \\| |
+ / ___ \\| |  | | |_| |___) | |___
+/_/   \\_\\_|  |_|____/|____/ \\____|
+</pre>
+Welcome to AminOS v3.0. Type <span style="color:var(--status-green)">'help'</span> for a list of available commands.`),
+        'help': () => print(`Available commands: <span style="color:var(--status-green)">${commands.join(', ')}</span>`),
+        'whoami': () => print('User: Mohamed Amine (Full Stack Developer)'),
+        'projects': () => print(`Launching 'Projects' app...`),
+        'skills': () => print(`Launching 'Skills' app...`),
+        'contact': () => print(`Launching 'Contact' app...`),
+        'date': () => print(new Date().toUTCString()),
+        'clear': () => output.innerHTML = '',
+        'sudo': () => print(`<span style="color:var(--status-red)">ERROR:</span> User is not in the sudoers file. This incident will be reported.`)
+    };
+
+    const execute = (cmd) => {
+        print(`<span class="prompt">amine@aminOS <span class="prompt-symbol">~ $ </span></span>${cmd}`);
+        if (!cmd) return;
+        history.unshift(cmd);
+        historyIndex = -1;
+        
+        const action = COMMANDS_MAP[cmd];
+        if (action) {
+            action();
+            if (['projects', 'skills', 'contact'].includes(cmd)) createWindow(cmd);
+        } else {
+            print(`<span style="color:var(--status-red)">-bash: ${cmd}: command not found</span>`);
+        }
+    };
+    
+    input.addEventListener('input', () => {
+        const text = input.innerText.trim();
+        const suggestion = commands.find(c => c.startsWith(text) && c !== text);
+        suggestionEl.innerText = suggestion ? suggestion : '';
+        cursor.style.display = 'inline-block';
+    });
+
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            execute(input.innerText.trim());
+            input.innerText = '';
+            suggestionEl.innerText = '';
+        } else if (e.key === 'ArrowUp' && history.length > 0) {
+            e.preventDefault();
+            historyIndex = Math.min(history.length - 1, historyIndex + 1);
+            input.innerText = history[historyIndex];
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            historyIndex = Math.max(-1, historyIndex - 1);
+            input.innerText = historyIndex >= 0 ? history[historyIndex] : '';
+        } else if (e.key === 'Tab' && suggestionEl.innerText) {
+            e.preventDefault();
+            input.innerText = suggestionEl.innerText;
+            suggestionEl.innerText = '';
+        }
+    });
+
+    container.onclick = () => { input.focus(); }
+    COMMANDS_MAP['welcome']();
+}
+
+// --- INITIALIZE OS ---
+initDesktop();
+
+});
+</script>
+</body>
+</html>
